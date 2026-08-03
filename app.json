@@ -1,0 +1,59 @@
+{
+  "expo": {
+    "name": "ClipVault",
+    "slug": "ClipVault",
+    "version": "1.2.9",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "backgroundColor": "#0F0F14"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "scheme": "clipvault",
+    "plugins": [
+      [
+        "expo-share-intent",
+        {
+          "iosActivationRules": {
+            "NSExtensionActivationSupportsWebURLWithMaxCount": 1,
+            "NSExtensionActivationSupportsText": true
+          },
+          "androidIntentFilters": [
+            "text/*"
+          ]
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow ClipVault to save videos to your photos.",
+          "savePhotosPermission": "Allow ClipVault to save videos to your photos.",
+          "isAccessMediaLocationEnabled": true
+        }
+      ]
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ClipVault.app",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "ClipVault saves downloaded videos to your photo library.",
+        "NSPhotoLibraryAddUsageDescription": "ClipVault needs permission to save videos to a ClipVault Media album."
+      }
+    },
+    "android": {
+      "package": "com.ClipVault.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0F0F14"
+      }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "b4c95730-4f86-478a-9851-61d9405c305f"
+      }
+    }
+  }
+}
