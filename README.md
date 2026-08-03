@@ -2,6 +2,8 @@
 
 A React Native (Expo) application for saving video content from social platforms to a dedicated media album on-device.
 
+[![Download APK](https://img.shields.io/badge/Download-APK-brightgreen)](https://github.com/the-zoomeee/ClipVault/releases/latest)
+
 ## Overview
 
 ClipVault consists of two components:
