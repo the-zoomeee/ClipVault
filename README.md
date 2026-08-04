@@ -145,7 +145,3 @@ This is Android-only because iOS sandboxes every app's local storage; no third-p
 - Batch/multi-link paste
 - Re-download directly from history
 - iOS support for the custom save-folder feature
-
-## License
-
-Add your chosen license here (e.g. MIT) before making the repository public.
