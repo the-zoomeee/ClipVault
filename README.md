@@ -1,46 +1,58 @@
 # ClipVault
 
-A React Native (Expo) application for saving video content from social platforms to a dedicated media album on-device.
+A React Native (Expo) app for saving Instagram Reels, YouTube videos, and Facebook videos/reels from a pasted link — with offline queueing, a searchable download history, and an optional Android WhatsApp Status saver.
 
-[![Download APK](https://img.shields.io/badge/Download-APK-brightgreen)](https://github.com/the-zoomeee/ClipVault/releases/latest)
+> **Disclaimer:** Downloading content from these platforms may violate their respective Terms of Service. This project is intended for personal, educational use with content you have the right to save. Users are responsible for how they use it.
 
-## Overview
-
-ClipVault consists of two components:
-
-| Component | Description |
-|---|---|
-| `ClipVault-app/` | Mobile client (Expo / React Native) |
-| `ClipVault-server/` | Backend service responsible for resolving media links |
+---
 
 ## Features
 
-- **Link resolution** — paste a link (or use the clipboard shortcut) to fetch a preview
-- **In-app preview** — review thumbnail, video, and title before downloading
-- **Quality / format selection** — choose resolution (e.g. 1080p / 720p / 480p) or audio-only export
-- **Automatic album save** — downloads are saved to a dedicated **ClipVault Media** album
-- **Download history** — searchable list of past downloads with thumbnails, quality, and timestamps; swipe to remove entries
-- **Share-sheet integration** — accept shared links directly from supported platforms' native share menus (requires a custom development build — see below)
-- **Theme support** — light/dark mode, persisted across sessions
-- **Offline queueing** — downloads made without connectivity are queued and processed automatically once the device reconnects
-- **WhatsApp status saver** — saves statuses already cached locally by WhatsApp (Android only; see dedicated section below)
+- **Paste & fetch** — paste a link or use the clipboard button; the app resolves it and shows a preview before downloading anything
+- **In-app preview** — see the thumbnail/video and title before committing to a download
+- **Quality / format picker** — choose a resolution or **Audio only (MP3)**
+- **Custom save folder** — pick a folder once via Android's Storage Access Framework; downloads are saved there automatically (falls back to the default gallery if no folder is set)
+- **Download history** — searchable list of everything saved, with thumbnails, quality, and timestamp
+- **Offline queueing** — no signal? Downloads queue automatically and resume the moment you're back online
+- **Share-sheet integration** — share a link directly from Instagram/YouTube/Facebook's own share menu into the app (requires a custom dev build — see below)
+- **Dark / light theme** — persisted across restarts
+- **WhatsApp Status Saver** (Android only) — save statuses already cached locally by WhatsApp
 
-## Getting Started
+---
 
-### 1. Backend setup
+## Project structure
+
+```
+├── app/        # React Native (Expo) mobile app
+└── server/     # Backend that resolves links to downloadable media
+```
+
+## Tech stack
+
+**App:** React Native, Expo SDK 51, React Navigation, `expo-media-library`, `expo-file-system`, `expo-share-intent`, AsyncStorage
+
+**Backend:** Node.js, Express, [`yt-dlp`](https://github.com/yt-dlp/yt-dlp), ffmpeg (for merging separate video/audio streams)
+
+---
+
+## Getting started
+
+### 1. Backend
 
 ```bash
-cd ClipVault-server
+cd server
 npm install
 ```
 
-The server relies on `yt-dlp` for link resolution:
+Install `yt-dlp` and `ffmpeg` (ffmpeg is required for merging video+audio on platforms that serve them as separate streams):
 
 ```bash
 # macOS
-brew install yt-dlp
+brew install yt-dlp ffmpeg
+
 # Windows
-winget install yt-dlp
+winget install yt-dlp.yt-dlp
+
 # Linux
 pip install -U yt-dlp
 ```
@@ -49,83 +61,91 @@ Start the server:
 
 ```bash
 npm start
-# Server runs on http://localhost:3000
+# -> Server running on http://localhost:3000
 ```
 
-**API endpoints:**
+**API:**
+| Endpoint | Method | Body | Returns |
+|---|---|---|---|
+| `/formats` | POST | `{ url }` | Title, thumbnail, preview stream, list of quality options |
+| `/extract` | POST | `{ url, formatId, isAudioOnly, needsMerge }` | Direct download URL for the chosen format |
+| `/health` | GET | — | `{ ok: true }` |
 
-| Endpoint | Method | Description |
-|---|---|---|
-| `/formats` | POST | Accepts `{ url }`, returns title, thumbnail, preview stream, and available format options |
-| `/extract` | POST | Accepts `{ url, formatId }`, returns a direct download URL for the selected format |
-
-### 2. App setup
+### 2. App
 
 ```bash
-cd ClipVault-app
+cd app
 npm install
+```
+
+In `utils/config.js`, point `API_BASE_URL` at your machine's local network IP so a physical device can reach it (a phone can't resolve `localhost` on your computer):
+
+```js
+export const API_BASE_URL = "http://<your-local-ip>:3000";
+```
+
+Then start Metro:
+
+```bash
 npx expo start
 ```
 
-Configure the backend endpoint in `utils/config.js`. Use your local network IP rather than `localhost`, since the mobile device cannot resolve `localhost` to your development machine:
-
-```js
-export const API_BASE_URL = "http://<your-local-network-ip>:3000";
-```
-
-Scan the QR code with **Expo Go** to run the app. This covers all functionality except the share-sheet integration (see below).
+Scan the QR code with **Expo Go** to test everything except the share-sheet feature (see below).
 
 ### Share-sheet integration
 
-Registering the app in the native OS share sheet (an Android intent filter or iOS share extension) requires native configuration not supported by Expo Go. A custom development build is required:
+Appearing in another app's native "Share" menu requires OS-level registration (an Android intent filter / iOS share extension) that Expo Go can't provide. This needs a custom dev build:
 
 ```bash
 npx expo prebuild
-npx expo run:ios      # or: npx expo run:android
+npx expo run:android    # or: npx expo run:ios (macOS + Xcode required)
 ```
 
-Alternatively, build via EAS:
+or via EAS:
 
 ```bash
 eas build --profile development
 ```
 
-All other functionality (link paste, preview, format selection, history, theming) works normally in Expo Go.
+Everything else in the app works fine in Expo Go without this step.
 
-## How It Works
+---
 
-1. The user submits a link (pasted or shared in) and taps **Continue**.
-2. The app calls `/formats` and displays a preview with thumbnail/video and available quality options.
-3. The user selects a quality and taps **Download**.
-4. The app calls `/extract` with the selected format, retrieves a direct file URL, downloads the file, saves it to the **ClipVault Media** album, and logs the entry to history.
+## How it works
+
+1. The user pastes (or shares in) a link and taps **Continue**.
+2. The app calls `/formats` on the backend, which resolves the link via `yt-dlp` and returns metadata plus available quality options.
+3. The user picks a quality and taps **Download**.
+4. The app calls `/extract`; the backend downloads (and merges video+audio with ffmpeg if the platform serves them separately) and returns a URL to the finished file.
+5. The app downloads that file, saves it locally, and logs it to history.
 
 ### Offline queueing
 
-- If the device is offline at the time of a Continue/Download action, or connectivity is lost mid-download, the item is added to a persistent queue (`utils/queue.js`, `context/QueueContext.js`) rather than failing outright.
-- `QueueContext` monitors connectivity via `@react-native-community/netinfo` and automatically processes queued items, one at a time, once the device reconnects.
-- An item that fails five consecutive attempts is marked **Failed** and requires manual retry from the Queue screen, preventing indefinite automatic retries against an invalid link.
-- A Continue action made while offline (before a preview can be generated) queues the raw link with a "Best available (auto)" quality setting, ensuring no request is lost.
+If the device is offline when a download is requested (or loses connection mid-download), the item is added to a persistent queue instead of failing outright. The app listens for connectivity changes and automatically resumes queued downloads the moment a connection is available. Items that fail repeatedly are marked for manual retry rather than being retried indefinitely.
 
-## WhatsApp Status Saver
+### Custom save folder
 
-This feature operates independently of the rest of the app, since WhatsApp statuses have no shareable link and involve no backend call.
+Android's scoped storage model restricts how apps can organize files into custom folders. Rather than relying on APIs that behave inconsistently across Android versions, the app lets the user grant access to a folder once via the system folder picker (Storage Access Framework) and writes files there directly. If no folder has been set up, files save to the device's default gallery instead.
 
-**Mechanism:** When a status is viewed in WhatsApp, the app temporarily caches the media file locally on-device so it can be displayed. This feature copies that already-locally-cached file into the user's own gallery before WhatsApp's cache clears it. It does not access WhatsApp's servers, accounts, or any remote data.
+### WhatsApp Status Saver (Android only)
 
-**Platform support:** Android only. iOS sandboxes per-app storage at the OS level, so no third-party app — including this one — can access another app's private files. This is a platform limitation, not a missing feature.
+WhatsApp statuses don't have shareable links. When a status is viewed in WhatsApp, the app briefly caches that media locally on the device before it expires. This feature reads from that local cache (via a one-time, user-granted folder permission) and copies selected items into the same custom folder used elsewhere in the app — it does not interact with WhatsApp's servers in any way.
 
-**Permissions:** Android also sandboxes app-specific folders, requiring the user to grant one-time access via the system folder picker (Storage Access Framework). The app cannot auto-select the folder; the user must navigate to it manually. Typical folder locations are shown in-app as guidance. Once granted, permission persists across app restarts.
+This is Android-only because iOS sandboxes every app's local storage; no third-party app can read another app's cached files there.
 
-**Implementation notes:**
-- `utils/statusSaver.js` — handles folder access and file reads via `expo-file-system`'s `StorageAccessFramework`, and copies selected files into the shared **ClipVault Media** album.
-- `screens/StatusSaverScreen.js` — displays a thumbnail grid (via `expo-video-thumbnails`) with multi-select and bulk save support.
+---
 
-## Notes
+## Known limitations
 
-- `yt-dlp` should be updated periodically (`pip install -U yt-dlp`) to keep pace with upstream platform changes.
-- Downloading third-party content may be subject to the terms of service of the originating platform; review applicable terms before distribution or public release.
+- `yt-dlp` requires periodic updates as platforms change their internal formats; if downloads start failing, try `pip install -U yt-dlp` (or your platform's equivalent) first.
+- The share-sheet feature and WhatsApp Status Saver both require a custom build — they will not work in Expo Go.
 
 ## Roadmap
 
-- Batch / multi-link paste
-- Per-item re-download from history
+- Batch/multi-link paste
+- Re-download directly from history
+- iOS support for the custom save-folder feature
+
+## License
+
+Add your chosen license here (e.g. MIT) before making the repository public.
