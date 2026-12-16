@@ -1,4 +1,4 @@
-# ClipVault
+# ClipVault [![View on DevLib](https://devlib.onrender.com/api/badge/clipvault.svg)](https://devlib.onrender.com/project/clipvault)
 
 A React Native (Expo) app for saving Instagram Reels, YouTube videos, and Facebook videos/reels from a pasted link — with offline queueing, a searchable download history, and an optional Android WhatsApp Status saver.
 
